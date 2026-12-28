@@ -1,3 +1,4 @@
+import {levelCount} from './campaign.js'
 import * as T from 'three'
 import {group,bake,lump,cyl,rod,box,draw,rng,V,sin,cos,PI,max,min,abs} from './art.js'
 export function pass(scene,kit){
@@ -218,7 +219,7 @@ export function pass(scene,kit){
  rift.visible=!title&&Number.isFinite(edge)
  cut.value=rift.visible?-edge:1000
  if(rift.visible)rift.position.z=-edge
- let tint=title?.06:(wave-1)*.23
+ let tint=title?.06:(wave-1)/(levelCount-1)*.92
  if(cell!==tint){
  cell=tint;mist.color.set(0xa4b3c5).lerp(new T.Color(0x624877),tint)
  hemi.color.set(0xbfd4f6).lerp(new T.Color(0x7b94e1),tint)

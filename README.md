@@ -1,6 +1,6 @@
 # Hoof Havoc
 
-[Play Hoof Havoc](https://hoof-havoc.isbaba.chatgpt.site/) on a phone or desktop. Fight through five waves on a seeded trail, steal a rival’s mount, or host a 720 m combat race for up to four riders.
+[Play Hoof Havoc](https://hoof-havoc.isbaba.chatgpt.site/) on a phone or desktop. Fight through ten levels on a seeded trail, steal a rival’s mount, or host a 720 m combat race for up to four riders.
 
 ## GitHub Pages
 
@@ -53,29 +53,33 @@ The browser checks used phone-sized viewports and the fixed trail 47192. Browser
 
 ## Saber and finishing shots
 
-src/slash.js evaluates a time-based blade sweep for the hand, arm and luminous trail. The slash and its follow-through use the original 640 ms attack cycle. Only the final defeat of each wave triggers a short camera push. Reduced-motion mode keeps the normal camera and shortens the trail. The visual recoil has no collision or damage.
+src/slash.js evaluates a time-based blade sweep for the hand, arm and luminous trail. The slash and its follow-through use the original 640 ms attack cycle. Every defeat triggers a camera push that tracks the airborne rider. The camera widens for simultaneous falls and zooms less when a shot or charge threatens the player. Reduced-motion mode keeps the normal camera and shortens the trail. The visual recoil has no collision or damage.
 
 ## Riding stances and slow motion
 
 Tap Sit, Stand or Hang above the steering pad, or press 1, 2 or 3. The selected stance changes the melee button. A tap during an attack queues the next stance until recovery. The seated sweep covers a wide area. Standing trades speed for a longer, stronger chop in a narrow lane and armor-piercing shots. Hanging automatically picks the closest side and locks it through a fast low slice. The pistol fires faster when hanging.
 
-The last takedown slows the scene to 39% speed and follows the rider while the mount runs past. The rider has separate legs, arms and a moving shadow. The mount and rider rejoin when recycled. Reduced motion skips the slow motion, zoom and tumble. The simulation checks in src/test-ride.mjs cover weapon timing, hit areas, armor, queued stances and the one-shot finisher event.
+Every solo takedown slows the scene to 39% speed and follows the rider while the mount runs past. Chain hits extend one shared slowdown. The rider has separate legs, arms and a moving shadow. The mount and rider rejoin when recycled. Reduced motion uses a short fall at normal speed with a steady camera. The simulation checks in src/test-ride.mjs cover weapon timing, hit areas, armor, queued stances and the one-shot finisher event.
+
+## Ten levels
+
+The trail has 81 enemies. The first four levels introduce the animals, followed by a mammoth siege at Siege Crossing. Hawkwind Ridge brings paired archers, Horn Valley sends armored charges, Stampede Run sends three abreast, and the Iron Guard mixes formations. The Mammoth King closes level ten with an escort and 48 health. Each of nine route stops offers three unused upgrades from a pool of eleven. Retry Trail repeats the seed.
 
 ## Regular takedowns
 
-Each visible rider falls on defeat. Seated swings throw riders sideways, standing chops flip them forward, and hanging slices send them cartwheeling. Shots snap them back, dashes launch them down the road and blasts toss them higher. Chops, dashes and blasts also disarm riders. Only the last defeat triggers the slow camera sequence. Run node src/test-falls.mjs after installing dependencies to check trajectories, landings and object reuse.
+Each visible rider falls on defeat. Seated swings throw riders sideways, standing chops flip them forward, and hanging slices send them cartwheeling. Shots snap them back, dashes launch them down the road and blasts toss them higher. Chops, dashes and blasts also disarm riders. The final blow adds a brighter saber flash. Run node src/test-falls.mjs after installing dependencies to check trajectories, landings and object reuse.
 
 ## Stealing mounts
 
-When a different animal runs alongside after a mid-wave takedown, tap Steal or press E within 2.25 seconds. A golden marker identifies the available animal. A jump takes 0.52 seconds and protects the rider. The player keeps all stances and perks. The special button changes with the mount. The boar rushes frequently, the bull sweeps a wide lane, the ostrich leaps, the armored rhino rams through a line and the mammoth stomps. Starting a new run restores the horse.
+When a different animal runs alongside after a mid-level takedown, tap Steal or press E within 2.25 seconds. A golden marker identifies the available animal. A jump takes 0.52 seconds and protects the rider. The player keeps all stances and perks. The special button changes with the mount. The boar rushes frequently, the bull sweeps a wide lane, the ostrich leaps, the armored rhino rams through a line and the mammoth stomps. Starting a new run restores the horse.
 
-Starting a wave on an ostrich adds a ravine. Trigger Leap during the gold cue for 300 points or let the bird cross automatically. Riding a rhino into a wave before the boss brings three attackers in formation. The last defeat of a wave keeps the slow-motion finishing shot and closes any steal window.
+Starting a level on an ostrich adds a ravine. Trigger Leap during the gold cue for 300 points or let the bird cross automatically. Riding a rhino into a non-siege level brings three attackers in formation. The last defeat of a level closes any steal window.
 
 The simulation checks in src/test-ride.mjs cover the offer window, jump protection, mount persistence, bonus timing and line charges. The mounted animation checks in src/test-falls.mjs include the new rhino.
 
 ## Routes, raids and multiplayer
 
-Hold Lasso or R to tether the nearest rider within fifteen units. Steer while holding and release to throw. A tumbling rider can hit others or shatter scenery. Stalls, fences and treasure carts award points. Each perk comes with a route. King's Cut compresses wave timing, Silk Market adds treasure carts, and Iron Hills adds armored opposition and doubles armored bounties. The final wave has a moving mammoth gun platform with two archers and a triple cannon volley.
+Hold Lasso or R to tether the nearest rider within fifteen units. Steer while holding and release to throw. A tumbling rider can hit others or shatter scenery. Stalls, fences and treasure carts award points. Each perk comes with a route. King's Cut compresses enemy arrival times, Silk Market adds treasure carts, and Iron Hills adds armored opposition and doubles armored bounties. The final level has a moving mammoth gun platform with two archers and a triple cannon volley.
 
 Multiplayer is a separate 720 m combat race for two to four players. Host a room, share the five-character code and start when everyone joins. All players use the same course, three stances and basic dash. Lasso pulls a rival back, and three points of damage briefly stun a rider. A broken barrier stays broken for everyone. Online races keep running if a rider opens the leave menu. Solo perks and mount stealing stay in the adventure.
 

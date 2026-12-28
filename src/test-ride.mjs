@@ -5,7 +5,7 @@ const step=1/90
 function simulate(seed,controls){
  const log=[]
  const ride=new Ride(seed,(event,f)=>{if(event==='spawn')log.push(f.type);if(event==='wave')log.push(f)})
- for(let frame=0;frame<90*180;frame++){
+ for(let frame=0;frame<90*300;frame++){
   if(ride.mode==='pick'){ride.choose(0);continue}
   if(ride.mode!=='run')break
   ride.tick(step,controls(ride))
@@ -22,7 +22,7 @@ for(let controls of configurations){
  let wins=0
  for(let seed=1;seed<=100;seed++){
   let result=simulate(seed,controls)
-  if(result.outcome==='won'){wins++;assert.equal(result.kills,31)}
+  if(result.outcome==='won'){wins++;assert.equal(result.kills,81)}
  }
  console.log(wins,'wins in 100 trials')
  if(controls===mixed)assert(wins>80)
@@ -40,7 +40,7 @@ for(let i=0;i<8;i++)r.tick(step,{swing:true})
 assert.equal(r.kills,1)
 console.log('Deterministic replay, outcomes, dodge, wind-up and active strike passed')
 
-// No push-in for temporarily empty roads or the first half of a multi-kill.
+// Only the last fall closes the level and the mount-stealing window.
 for(const kind of ['gun','saber','dash','blast']){
  const captures=[]
  const run=new Ride(42,(name,v,pts,k)=>{if(name==='finisher')captures.push([v.id,k])})
@@ -168,3 +168,39 @@ assert(fort.shots.some(s=>s.arrow))
 advance(fort,190)
 assert(fort.shots.some(s=>s.cannon))
 console.log('Rope pulls, thrown riders, market loot, arrow and cannon volleys passed')
+
+// Every path must reach level ten with a full choice of new perks at all nine stops.
+for(const route of [0,1,2]){
+ const order=[],killed=new Set(),bosses=[]
+ const r=new Ride(47192,(event,f)=>{
+   if(event==='wave')order.push(f)
+   if(event==='kill'){assert(!killed.has(f.id));killed.add(f.id)}
+   if(event==='spawn'&&f.type==='mammoth')bosses.push([r.wave,f.life])
+ })
+ for(let w=1;w<=10;w++){
+   assert.equal(r.wave,w)
+   assert(r.queue.every((f,i)=>f.at>=0&&(!i||f.at>=r.queue[i-1].at)))
+   for(let frame=0;frame<90*45&&r.mode==='run';frame++){
+     r.tick(step,{})
+     for(const f of r.foes)r.damage(f,100,'gun')
+   }
+   if(w<10){
+     assert.equal(r.mode,'pick')
+     assert.equal(new Set(r.choices.map(c=>c[2])).size,3)
+     assert(r.choices.every(c=>!r.perks[c[2]]))
+     r.choose(route,route)
+   }
+ }
+ assert.deepEqual(order,[1,2,3,4,5,6,7,8,9,10])
+ assert.deepEqual(bosses,[[5,30],[10,48]])
+ assert.equal(killed.size,81)
+ assert.equal(r.mode,'won')
+}
+const pack=trial('sit',1.4,3,'boar')
+pack.count=3;pack.spawn({type:'bull',x:-2.2,d:5})
+pack.spawn({type:'boar',x:1,d:-3});pack.foes[2].state='loop'
+for(const f of pack.foes)pack.damage(f,100,'blast')
+assert.equal(pack.kills,2)
+const [right,left]=pack.flying
+assert(right.f.x+right.dx>left.f.x+left.dx+2)
+console.log('All three routes, 81 knockoffs, two sieges, nine perk stops and level ten victory passed')

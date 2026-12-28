@@ -54,3 +54,32 @@ for(const type of ['boar','bull','bird','rhino','mammoth']){
  }
 }
 console.log('Passed all eight attacks on five mount types, both sides, low and high frame rates, interruption, reuse and finisher timing')
+
+import {knockoffFrame,knockoffRate} from './knockoff.js'
+// Regular kills, simultaneous kills and delayed chain reactions must all
+// get time in the camera, with no compounded time dilation.
+for(const [kind,stance] of attacks){
+ const state={time:0,x:0,phase:.25,stance,style:styles[stance]}
+ const a={x:1.2,d:3,age:0,id:1},b={x:-1.2,d:8,age:0,id:2}
+ const actors=new Map([[a,{seat:2,fall:takedown(state,a,kind)}]])
+ assert.equal(knockoffRate(actors,.1),.39)
+ const single=knockoffFrame(actors,.29,.46,9,false)
+ assert.equal(single.push,1)
+ assert.equal(single.x,a.x)
+ actors.set(b,{seat:2,fall:takedown(state,b,kind)})
+ assert.equal(knockoffRate(actors,.2),.39)
+ const group=knockoffFrame(actors,.29,.46,9,false)
+ assert.equal(group.x,0)
+ assert(group.fov>single.fov)
+ actors.get(b).fall.start=.44
+ assert.equal(knockoffRate(actors,.6),.39)
+ assert(knockoffFrame(actors,.75,.46,9,false).x<0)
+ assert.equal(knockoffRate(actors,1.6),1)
+ assert.equal(knockoffFrame(actors,1.6,.46,9,false),null)
+ const gentle=takedown(state,a,kind,true)
+ const low=new Map([[a,{seat:2,fall:gentle}]])
+ assert.equal(knockoffRate(low,.21),1)
+ assert.equal(knockoffFrame(low,.21,.46,9,false),null)
+ assert.equal(gentle.move,'gentle')
+}
+console.log('Single and grouped tracking, chained slow motion, recovery and reduced motion passed')

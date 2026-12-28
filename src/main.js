@@ -1,10 +1,12 @@
 import * as T from 'three'
-import {finishRate,remount,unseat,takedown} from './unseat.js'
+import {remount,unseat,takedown} from './unseat.js'
 import {roadside,addFortress} from './raid.js'
 import {paths} from './encounters.js'
 import {raceClub} from './race.js'
 import {charger} from './cavalry.js'
-import {saberTrail,finishWeight} from './slash.js'
+import {levels,levelCount} from './campaign.js'
+import {knockoffFrame,knockoffRate} from './knockoff.js'
+import {saberTrail} from './slash.js'
 import {createKit} from './wayfarer.js'
 import {mount,clamp,rng,V,PI,sin,cos,min,max,abs,hypot} from './art.js'
 import {pass} from './pass.js'
@@ -18,7 +20,7 @@ kit.reflections(.56)
 kit.lighting().sun.shadow.camera.layers.enable(1)
 const road=roadside(scene)
 const swipe=saberTrail(hero.actor),ribbon=swipe.mesh
-let shotEnd=null,finale=null,standWeight=0,hangWeight=0
+let shotEnd=null,standWeight=0,hangWeight=0
 const glints=Array.from({length:6},()=>{let o=kit.glow([0,0,0],0xffb234,3,3,.78);o.visible=false;return o})
 // Ground-hugging puffs, using the kit’s soft radial texture. Recycle instead of reallocating.
 const puffs=Array.from({length:16},()=>{let o=kit.glow([0,0,0],0xffbc78,1,1,.4);o.visible=false;o.material.blending=T.NormalBlending;return o})
@@ -79,7 +81,7 @@ function dialog(title,body,actions){
 }
 function help(){
  show('help');dialog('HOW TO PLAY',
- '<p>Survive five waves and beat the Mammoth King. Your horse gallops on its own.</p><p><strong>Drag left or right</strong> to steer. Dodge red paths.</p><p><strong>Sit</strong> for a wide swing. <strong>Stand</strong> to chop straight ahead and shoot through armor. <strong>Hang</strong> for fast shots and low cuts on the nearest side.</p><p>Hold to attack. Hold Lasso and steer to drag a rider. Release to throw them. Smash stalls and carts for points.</p><p>Tap <strong>Steal</strong> when a loose animal runs beside you. Its special replaces Dash. Keep an ostrich to leap a ravine or a rhino to ram a formation.</p><p><strong>Dash</strong> through enemies to smash them and avoid damage.</p><p>R · lasso &nbsp; E · steal &nbsp; 1 / 2 / 3 · stance &nbsp; A / D · steer &nbsp; J · swing &nbsp; K · shoot &nbsp; L · dash</p>',
+ '<p>Survive ten levels and beat the Mammoth King. Your horse gallops on its own.</p><p><strong>Drag left or right</strong> to steer. Dodge red paths.</p><p><strong>Sit</strong> for a wide swing. <strong>Stand</strong> to chop straight ahead and shoot through armor. <strong>Hang</strong> for fast shots and low cuts on the nearest side.</p><p>Hold to attack. Hold Lasso and steer to drag a rider. Release to throw them. Smash stalls and carts for points.</p><p>Tap <strong>Steal</strong> when a loose animal runs beside you. Its special replaces Dash. Keep an ostrich to leap a ravine or a rhino to ram a formation.</p><p><strong>Dash</strong> through enemies to smash them and avoid damage.</p><p>R · lasso &nbsp; E · steal &nbsp; 1 / 2 / 3 · stance &nbsp; A / D · steer &nbsp; J · swing &nbsp; K · shoot &nbsp; L · dash</p>',
  [['RIDE OUT','big',()=>start()],['BACK','plain',()=>show('menu')]])
 }
 const club=raceClub({scene,kit,show,dialog,start,home,fx,event,place,streak,road})
@@ -90,16 +92,16 @@ function pause(){
    show('pause');dialog('LEAVE RACE?','<p>The other riders are still racing.</p>',[['RESUME','big',pause],['LEAVE','plain',home]])
    return
  }
- show('pause');dialog('PAUSED','<p>Wave '+ride.wave+' &nbsp; · &nbsp; '+ride.kills+' riders down &nbsp; · &nbsp; '+ride.score+' points</p><p><strong>'+ride.beast.name+'</strong> · '+ride.beast.hint+'</p><p>Tap Steal or press E when a loose animal comes alongside. Your mount stays with you across waves.</p>',[['RESUME','big',pause],['QUIT RIDE','plain',home]])
+ show('pause');dialog('PAUSED','<p>Level '+ride.wave+' &nbsp; · &nbsp; '+ride.kills+' riders down &nbsp; · &nbsp; '+ride.score+' points</p><p><strong>'+ride.beast.name+'</strong> · '+ride.beast.hint+'</p><p>Tap Steal or press E when a loose animal comes alongside. Your mount stays with you across levels.</p>',[['RESUME','big',pause],['QUIT RIDE','plain',home]])
 }
 function home(){club.clear();clearAll();show('menu')}
 function choose(){
  show('pick')
- dialog('CHOOSE A ROUTE','<p>Wave '+ride.wave+' clear &nbsp; · &nbsp; '+(ride.health<ride.life?'+1 heart':'Full health')+'</p>',ride.choices.map(([name,desc],i)=>['<b>'+paths[i][0].toUpperCase()+'</b>'+paths[i][1]+'<span>'+name+' · '+desc+'</span>','pick',()=>{show('run');ride.choose(i,i)}]))
+ dialog('CHOOSE A ROUTE','<p>Next · '+levels[ride.wave].name+' &nbsp; · &nbsp; '+(ride.health<ride.life?'+1 heart':'Full health')+'</p>',ride.choices.map(([name,desc],i)=>['<b>'+paths[i][0].toUpperCase()+'</b>'+paths[i][1]+'<span>'+name+' · '+desc+'</span>','pick',()=>{show('run');ride.choose(i,i)}]))
 }
 function finish(won){
  show(won?'won':'lost');best=max(ride.score,best);try{localStorage.hoofBest=best}catch{}
- dialog(won?'TRAIL TAMED':'DUSTED', '<p>Wave '+ride.wave+' &nbsp; · &nbsp; '+ride.kills+' riders down</p><p><strong>'+ride.score+' POINTS</strong> &nbsp; · &nbsp; BEST '+best+'</p><p>Mounts stolen · '+ride.steals+'</p><p>Trail #'+seed+'</p>',[['NEW RIDE','big',()=>start()],['RETRY TRAIL','plain',()=>start(seed)],['MENU','plain',home]])
+ dialog(won?'TRAIL TAMED':'DUSTED', '<p>Level '+ride.wave+' &nbsp; · &nbsp; '+ride.kills+' riders down</p><p><strong>'+ride.score+' POINTS</strong> &nbsp; · &nbsp; BEST '+best+'</p><p>Mounts stolen · '+ride.steals+'</p><p>Trail #'+seed+'</p>',[['NEW RIDE','big',()=>start()],['RETRY TRAIL','plain',()=>start(seed)],['MENU','plain',home]])
 }
 function start(s=Math.floor(10000+90000*Math.random()),online=false){
  if(!online)club.clear()
@@ -193,10 +195,11 @@ function streak(a,b,c=0xfff3a6){
  let vec=b.clone().sub(a);m.scale.y=vec.length();m.quaternion.setFromUnitVectors(V(0,1,0),vec.normalize())
 }
 function pop(x,y,z,text,c='#ffea85'){
- let el=document.createElement('b');el.innerText=text;el.style.color=c;$('pops').append(el);labels.push({x,y,z,el,t:.79})
+ let el=document.createElement('b');el.innerText=text;el.style.color=c;$('pops').append(el)
+ labels.push({x,y,z,el,t:.79,pad:Math.max(27,text.length*5.7+6)})
 }
-function place(el,x,y,z){
- pos.set(x,y,z).project(camera);el.style.left=clamp((pos.x*.5+.5)*W,23,W-23)+'px';el.style.top=clamp((.5-.5*pos.y)*H,72,H*.86)+'px'
+function place(el,x,y,z,pad=23){
+ pos.set(x,y,z).project(camera);el.style.left=clamp((pos.x*.5+.5)*W,pad,W-pad)+'px';el.style.top=clamp((.5-.5*pos.y)*H,72,H*.86)+'px'
 }
 function flat(geo,color,opacity){
  let m=new T.Mesh(geo,new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-PI/2;scene.add(m);m.visible=false;return m
@@ -224,7 +227,7 @@ function acquire(f){
 function free(a){remount(a);a.root.visible=a.busy=a.target.visible=false;a.hp.remove();a.lanes.forEach(o=>o.visible=false)}
 function clearAll(){
  road.reset();herd.reset();mountHeight=0;$('steal').hidden=true
- shotEnd=finale=null
+ shotEnd=null
  pool.forEach(free);actors.clear();sparks.length=labels.length=0;$('pops').replaceChildren()
  for(let o of [...puffs,...glints,...lines,...orbs,arc,chopArc,sliceArc,dashRing,ribbon])o.visible=false
  hero.animal.rotation.set(0,0,0);hero.animal.position.y=0
@@ -253,23 +256,16 @@ function event(k,f,n,kind){
    $('toast').textContent=beasts[f].name.toUpperCase()+' · '+beasts[f].action.toUpperCase();toastTime=1.18
    dust(ride.x,.28,6);spray(ride.x,.69,.22,0xffdd66,22,1)
    break
- case 'wave':finale=null;$('toast').textContent=f!==5&&ride?.route>=0?paths[ride.route][0].toUpperCase():['','EMBER PASS','BRIAR WOOD','DEVIL’S BEND','LAST STAND','THE MAMMOTH KING'][f];toastTime=1.7;break
+ case 'wave':$('toast').textContent=levels[f-1].name.toUpperCase();toastTime=1.7;break
  case 'hit':flare(f.x,2,-f.d,kind==='saber'?0x6cfaff:0xffb627,4.7);spray(f.x,1.84,-f.d,0xffcf3c,17);spray(f.x,1.84,-f.d,0xfffeed,7);if(kind!=='gun')shake=.12;break
  case 'kill':{
  const actor=actors.get(f)
- if(!reduced&&f.state!=='loop')actor.fall=takedown(ride,f,kind)
- spray(f.x,1.7,-f.d,0xff7112,actor.fall?19:32,1.88)
- pop(f.x-(actor.fall?.side||0)*1.1,2.5,-f.d,'+'+n+(ride.combo>1?'  ×'+ride.combo:''))
+ actor.fall=takedown(ride,f,kind,reduced)
+ shake=0
+ spray(f.x,1.7,-f.d,0xff7112,19,1.88)
+ pop(f.x-actor.fall.side*1.1,2.5,-f.d,'+'+n+(ride.combo>1?'  ×'+ride.combo:''))
  break}
- case 'finisher':{
- const fall=actors.get(f).fall
- if(fall){
-   fall.delay=min(.112,fall.delay)
-   fall.move='finish';fall.duration=.799
-   finale={...fall,foe:f,x:f.x,d:f.d}
-   shake=0
- }
- break}
+ case 'finisher':actors.get(f).fall.final=true;break
  case 'hurt':shake=.23;break
  case 'fire':shotEnd=f?V(f.x,2.1,-f.d):V(ride.x,.9,-40);break
  case 'ricochet':streak(V(f.x,2,-f.d),V(n.x,2,-n.d),0x60fff5);break
@@ -295,7 +291,7 @@ function effects(dt){
  particle.count=j;particle.instanceMatrix.needsUpdate=true;if(j)particle.instanceColor.needsUpdate=true
  for(let l of lines)if(l.visible){l.life-=dt;l.scale.x=l.scale.z=max(0,l.life*12);if(l.life<=0)l.visible=false}
  for(let i=labels.length-1;i>=0;i--){
- let l=labels[i];l.t-=dt;l.y+=dt*1.6;place(l.el,l.x,l.y,l.z);l.el.style.opacity=min(1,l.t*3)
+ let l=labels[i];l.t-=dt;l.y+=dt*1.6;place(l.el,l.x,l.y,l.z,l.pad);l.el.style.opacity=min(1,l.t*3)
  if(l.t<=0){l.el.remove();labels.splice(i,1)}
  }
 }
@@ -305,7 +301,7 @@ function hud(r,dt){
  drawStance()
  html('health','♥'.repeat(r.health)+'<span style="color:#622932">'+'♥'.repeat(r.life-r.health)+'</span>')
  html('ammo',r.ammo?'<i></i>'.repeat(r.ammo):'RELOADING')
- html('wave',r.racing?'PLACE '+r.rank+' / '+r.total:'WAVE '+r.wave+' / 5');html('points',r.racing?Math.floor(r.distance)+'m':String(r.score))
+ html('wave',r.racing?'PLACE '+r.rank+' / '+r.total:'LEVEL '+r.wave+' / '+levelCount);html('points',r.racing?Math.floor(r.distance)+'m':String(r.score))
  $('progress').firstElementChild.style.width=(r.done/r.count*100)+'%'
  const runningUp=r.gap!==null&&!r.crossing
  const leapNow=runningUp&&r.edge<14
@@ -331,10 +327,35 @@ function hud(r,dt){
  toastTime-=dt;$('toast').style.opacity=clamp(toastTime*2.5,0,1)
 }
 function sceneStep(dt){
- return finale&&mode==='run'?dt*finishRate(ride.time-finale.start):dt
+ return mode==='run'&&!ride.racing&&!reduced?dt*knockoffRate(actors,ride.time):dt
 }
 function landing({x,z}){
  dust(x,z,1.8);spray(x,.21,z,0xffba64,24,.72,true);fx('land')
+}
+function animateFalls(r){
+ for(let [f,o] of actors){
+   o.fort?.(f)
+   if(f.hp>0)continue
+   const fall=o.fall
+   if(!fall||r.time-fall.start>=fall.duration){
+     free(o);actors.delete(f)
+     continue
+   }
+   // The simulation has already removed this foe. No targeting, contact or warning lane.
+   const elapsed=r.time-fall.start
+   if(fall.saber&&!fall.flared&&elapsed>=fall.delay){
+     fall.flared=true
+     const y=2.31*o.scale
+     flare(f.x,y,-f.d+.45,0x97efff,fall.final?4.6:3.2)
+     spray(f.x,y,-f.d+.45,0xfff8ba,18,1.35)
+     spray(f.x,y,-f.d+.45,0x63eaff,12,1.41)
+   }
+   o.hp.hidden=true;o.target.visible=false;o.lanes.forEach(m=>m.visible=false)
+   o.root.visible=true
+   unseat(scene,o,f,elapsed,fall.delay,fall.side,landing,fall.move,fall.width)
+   if((r.offer?.foe===f||r.leap?.foe===f)&&elapsed>=.16)fall.transferred=true
+   if(fall.transferred)o.root.visible=false
+ }
 }
 function chase(dt){
  const r=ride
@@ -370,21 +391,18 @@ function chase(dt){
  const high=r.mount==='mammoth'?1.17:r.mount==='rhino'?.54:r.mount==='bird'&&fast?1.65:r.mount==='bull'?.18:0
  const vault=r.leap?sin(PI*(r.time-r.leap.start)/leapTime):0
  mountHeight=T.MathUtils.damp(mountHeight,high+vault*.8,10,dt)
- const age=finale?r.time-finale.start:0
- const push=finale?finishWeight(age)*(r.shots.length?.44:1):0
+ animateFalls(r)
  camera.fov=(portrait?60:51)+zoom
  shake=max(0,shake-dt)
  let jiggle=!reduced?shake*sin(229*clock)*.47:0
  let z=portrait?max(8.3,4.02*H/W):9.2
  camera.position.set(tracking*.91+1.03*(1-abs(hangWeight))+jiggle+hangWeight*1.24,5.65+jiggle+mountHeight*.86+standWeight*.95,z+mountHeight*.85+standWeight*.7+abs(hangWeight)*1.54)
  const focus=V(x*.91-.014+turn*.25+hangWeight*1.34,(portrait?1.87:1.64)+mountHeight*.37+standWeight*.37,-5.8)
- if(push>0){
-   const flight=clamp((age-finale.delay)/.555,0,1)
-   const aim=finale.x+finale.side*flight*2.35
-   const far=T.MathUtils.smoothstep(finale.d,4,17)
-   const framing=2*Math.atan(5.1/(z+max(1,finale.d)))*180/PI
-   camera.fov=T.MathUtils.lerp(camera.fov,min(portrait?48:41,framing),push)
-   focus.lerp(V(aim,2.34+sin(PI*flight)*.89,-max(1,finale.d+2.8*flight)),push*(.84+.16*far))
+ const danger=r.shots.length>0||r.foes.some(f=>f.state==='charge'||f.state==='wind'&&f.t<.4)
+ const shot=knockoffFrame(actors,r.time,camera.aspect,camera.position.z,danger)
+ if(shot){
+   camera.fov=T.MathUtils.lerp(camera.fov,shot.fov,shot.push)
+   focus.lerp(V(shot.x,shot.y,-shot.d),shot.push)
  }
  camera.lookAt(focus)
  camera.updateProjectionMatrix();camera.updateMatrixWorld()
@@ -399,29 +417,7 @@ function chase(dt){
  dashRing.scale.setScalar(r.mount==='mammoth'?1+3*(1-r.dash/r.beast.time):r.mount==='bull'?1.9:1)
  let target=r.target,occupied=[]
  for(let [f,o] of actors){
- o.fort?.(f)
- if(f.hp<=0){
-   const fall=o.fall
-   if(!fall||r.time-fall.start>=fall.duration||r.clear>=.82){
-     free(o);actors.delete(f)
-     continue
-   }
-   // The simulation has already removed this foe. No targeting, contact or warning lane.
-   const elapsed=r.time-fall.start
-   if(fall.saber&&!fall.flared&&elapsed>=fall.delay){
-     fall.flared=true
-     const y=2.31*o.scale
-     flare(f.x,y,-f.d+.45,0x97efff,fall.move==='finish'?4.6:3.2)
-     spray(f.x,y,-f.d+.45,0xfff8ba,18,1.35)
-     spray(f.x,y,-f.d+.45,0x63eaff,12,1.41)
-   }
-   o.hp.hidden=true;o.target.visible=false;o.lanes.forEach(m=>m.visible=false)
-   o.root.visible=true
-   unseat(scene,o,f,elapsed,fall.delay,fall.side,landing,fall.move,fall.width)
-   if((r.offer?.foe===f||r.leap?.foe===f)&&elapsed>=.16)fall.transferred=true
-   if(fall.transferred)o.root.visible=false
-   continue
- }
+ if(f.hp<=0)continue
  let warn=r.rope?.f!==f&&f.state==='wind',charge=r.rope?.f!==f&&f.state==='charge',visible=f.state!=='loop'&&f.d> -1.04
  o.root.visible=visible;o.hp.hidden=!visible;o.target.visible=visible&&f===target
  o.root.position.set(f.x,0,-f.d)

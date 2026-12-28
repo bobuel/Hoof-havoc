@@ -1,7 +1,7 @@
 const {abs,hypot,sign,min,max,sin}=Math
 const clamp=(n,lo,hi)=>max(lo,min(n,hi))
 export const paths=[
- ['King’s Cut','Tight packs · faster waves'],
+ ['King’s Cut','Tight packs · faster attacks'],
  ['Silk Market','Treasure wagons · smash for gold'],
  ['Iron Hills','Armored riders · double bounty']
 ]
@@ -34,6 +34,18 @@ export function fling(r,f,kind){
  }
  if(kind==='lasso'&&!aim){f.throwX=sign(f.x-r.x||1)*2.6;f.throwD=2}
  r.flying.push({f,age:0,dx:f.throwX??(sign(f.x-r.x)||1)*2,dz:f.throwD??(kind==='dash'?5:2.7)})
+ // A sweep can unseat an entire rank at once. Keep their order across
+ // the road so their bodies don't converge on the same point in midair.
+ const pack=r.flying.filter(a=>a.age===0)
+ if(pack.length>1){
+   pack.sort((a,b)=>a.f.x-b.f.x||a.f.id-b.f.id)
+   const center=pack.reduce((sum,a)=>sum+a.f.x,0)/pack.length
+   const spacing=Math.min(2.45,7.6/(pack.length-1))
+   pack.forEach((a,i)=>{
+     const lane=center+(i-(pack.length-1)/2)*spacing
+     a.dx=a.f.throwX=clamp(lane-a.f.x,-3.5,3.5)
+   })
+ }
 }
 
 function yank(r,f){
@@ -69,7 +81,7 @@ export function encounter(r,dt,input){
  if(input.lasso&&!r.rope&&!r.ropeCool&&!r.leap){
    const f=r.target
    if(f&&f.d<=15){
-     r.rope={f,age:0,x:f.x,d:f.d};r.ropeCool=3.35;r.emit('rope',f)
+     r.rope={f,age:0,x:f.x,d:f.d};r.ropeCool=r.perks.rope?1.675:3.35;r.emit('rope',f)
    }
  }
  const rope=r.rope

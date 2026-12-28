@@ -1,3 +1,4 @@
+import {levels,levelCount,lineup} from './campaign.js'
 import {setupRoad,encounter,fling,fortress} from './encounters.js'
 const {min,max,abs,sin,cos,hypot,exp}=Math
 const limit=(x,a,b)=>max(a,min(b,x))
@@ -26,6 +27,9 @@ export const upgrades=[
  ['Quick draw','Faster fire and half the reload time.','quick'],
  ['Firestorm','A takedown blasts nearby riders.','blast'],
  ['Trail doctor','Add a heart and restore all health.','heal'],
+ ['Fast rope','Recover your lasso twice as fast.','rope'],
+ ['Chain reaction','Combos last twice as long.','chain'],
+ ['Iron will','Double protection after taking a hit.','shield'],
  ['Whirlwind','Your saber deflects incoming shots.','guard']
 ]
 export const styles={
@@ -41,26 +45,16 @@ export class Ride{
  }
  next(route=-1){
  this.offer=this.leap=null
- this.wave++;this.mode='run';this.elapsed=0;this.clear=0;this.queue=[]
+ this.wave++;this.mode='run';this.elapsed=0;this.clear=0
  const w=this.wave
  this.ammo=6;this.reload=this.fire=this.cool=this.dash=this.immune=this.swing=0
  this.health=min(this.life,this.health+(w>1?1:0))
- let schedule=(at,type,x,d)=>this.queue.push({at,type,x,d})
- if(w===5){
- schedule(0,'mammoth',0,19);schedule(3,'bird',2.7,22);schedule(6,'boar',-2.5,23)
- }else{
- let n=[0,4,6,8,10][w],s=this.r()>.5?1:-1
- for(let i=0;i<n;i++){
- let a=this.r(),type=i===0&&w===1?'boar':i===1?'bird':i===2?'bull':a<.33?'bird':a<.67?'bull':'boar'
- if(w>=2&&i===3)type='rhino'
- schedule(i*(2.65-.36*w)-(w>1&&i%2?.8:0),type,s*(i%2?1:-1)*(.84+this.r()*2.14),i===0?16:19+this.r()*5)
- }
- }
+ this.queue=lineup(w,this.r)
  // A stolen animal can change the next encounter without adding another menu.
  this.gap=this.mount==='bird'?this.distance+31:null
  this.crossing=null
  if(this.gap)for(const entry of this.queue)entry.at+=3.6
- if(this.mount==='rhino'&&w<5){
+ if(this.mount==='rhino'&&!levels[w-1].siege){
    for(let i=0;i<3;i++){
      Object.assign(this.queue[i],{at:0,x:limit(this.x+(i-1)*1.25,-5,5),d:10+i*4.25})
    }
@@ -70,20 +64,20 @@ export class Ride{
  this.emit('wave',w)
  }
  spawn({type,x,d}){
- const s=stats[type],hp=s.hp+(this.wave>=4&&type!=='mammoth'?1:0)
+ const s=stats[type],hp=s.hp+(type==='mammoth'?(this.wave===levelCount?18:0):this.wave>=7?2:this.wave>=4?1:0)
  let f={id:this.uid++,x,d,type,hp,life:hp,state:'approach',t:0,age:0,cool:0,flash:0,lane:x,side:Math.sign(x)||1,...{reach:s.reach}}
  this.foes.push(f);this.emit('spawn',f)
  }
  hurt(){
  if(this.leap||this.immune>0||this.dash>0||this.mode!=='run')return
- this.health--;this.immune=1.25;this.combo=0;this.emit('hurt')
+ this.health--;this.immune=this.perks.shield?2.5:1.25;this.combo=0;this.emit('hurt')
  if(this.health<=0){this.mode='lost';this.emit('lost')}
  }
  damage(f,n,kind){
- if(f.hp<=0)return
+ if(f.hp<=0||f.state==='loop')return
  f.hp-=n;f.flash=.115;this.emit('hit',f,n,kind)
  if(f.hp<=0){
- this.done++;this.kills++;this.combo=this.chain>0?min(this.combo+1,5):1;this.chain=3.1
+ this.done++;this.kills++;this.combo=this.chain>0?min(this.combo+1,5):1;this.chain=this.perks.chain?6.2:3.1
  let pts=(f.type==='mammoth'?1000:100)*this.combo
  if(this.route===2&&(f.type==='rhino'||f.type==='bull'))pts*=2
  if(this.rope?.f===f)this.rope=null
@@ -171,7 +165,7 @@ export class Ride{
  }
  }
  startWind(f){
- f.state='wind';f.t=f.wait=f.type==='mammoth'?1.16:f.type==='bird'?1.04:.94-.05*this.wave
+ f.state='wind';f.t=f.wait=f.type==='mammoth'?1.16:f.type==='bird'?1.04:max(.6,.94-.05*this.wave)
  f.lane=this.x;this.emit('warn',f)
  }
  tick(dt,input){
@@ -225,7 +219,7 @@ export class Ride{
  if(this.rope?.f===f)continue
  if(boss)fortress(this,f,dt)
  if(f.state==='approach'){
- f.d-=dt*(stats[f.type].speed+this.wave*.34)
+ f.d-=dt*(stats[f.type].speed+min(this.wave,8)*.34)
  if(boss&&f.d>9)f.x=3.35*sin(f.age*1.42)
  let dx=limit(this.x+f.side*(bird?2.3:1.26)*sin(f.age*1.4+f.id)-f.x,-3,3)
  // Give each approaching animal a flank. Never move a warning after committing.
@@ -277,8 +271,8 @@ export class Ride{
  if(b.d<.66&&b.d>-.3&&abs(b.x-this.x)<.9){this.hurt();b.d=-3}
  }
  this.shots=this.shots.filter(b=>b.d>-.5)
- if(this.mode==='run'&&!this.foes.length&&!this.queue.length&&(this.clear+=dt)>.83){
- this.shots=[];this.mode=this.wave===5?'won':'pick'
+ if(this.mode==='run'&&!this.foes.length&&!this.queue.length&&(this.clear+=dt)>1.02){
+ this.shots=[];this.mode=this.wave===levelCount?'won':'pick'
  let pool=upgrades.filter(a=>!this.perks[a[2]])
  this.choices=[];while(pool.length&&this.choices.length<3)this.choices.push(pool.splice(Math.floor(this.r()*pool.length),1)[0])
  this.emit(this.mode)
