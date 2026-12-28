@@ -1,0 +1,15 @@
+{
+  "name": "hoof-havoc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --outfile=web/game.js && bash scripts/build.sh",
+    "test": "node src/test-ride.mjs && node src/test-falls.mjs && node src/test-online.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
