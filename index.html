@@ -28,7 +28,7 @@
 <div id="overlay" hidden><div id="panel"></div></div>
 <script>
   // GitHub Pages has no race API. Open the full game on the server that hosts the rooms.
-  if (location.hostname.endsWith('.github.io') || location.hostname === 'hoof-havoc.aydoon.com') {
+  if (location.hostname.endsWith('.github.io') || location.hostname === 'hoof.aydoon.com') {
     const race = document.getElementById('race')
     race.textContent = 'MULTIPLAYER ↗'
     race.addEventListener('click', event => {
