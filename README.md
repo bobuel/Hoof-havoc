@@ -4,7 +4,7 @@
 
 ## GitHub Pages
 
-[Play solo on GitHub Pages](https://hoof-havoc.aydoon.com/). The Multiplayer button opens the hosted game. Choose Multiplayer there to create a room or enter a code.
+[Play solo on GitHub Pages](https://hoof.aydoon.com/). The Multiplayer button opens the hosted game. Choose Multiplayer there to create a room or enter a code.
 
 The `gh-pages` branch contains the contents of `web/` at its root. To publish an update from a clean checkout of `main`, rebuild, commit the updated web assets, then publish the matching tree from the repository root.
 
